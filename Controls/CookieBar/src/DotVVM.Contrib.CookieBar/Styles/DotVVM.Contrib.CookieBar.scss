@@ -11,6 +11,7 @@
     --color-hover: hsl(0, 0%, 92%);
     --color-success: hsl(79, 100%, 37%);
     --color-box-shadow: hsla(0, 0%, 0%, .3);
+    --color-overlay: hsla(0, 0%, 0%, .6);
     --border-width: 1px;
     --dialog_box-shadow: 0 0 6px 0 var(--color-box-shadow);
     --dialog_border-radius: .3em;
@@ -249,16 +250,23 @@
             @include border('top');
         }
     }
+    &__backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: var(--color-overlay);
+        z-index: 99998;
+    }
+
     //PopUp
     &__pop-up {
         --pop-up-max-width: #{$width-mobile};
-        --pop-up-left: auto;
-        --pop-up-right: 1rem;
-        --pop-up-bottom: 1rem;
         position: fixed;
-        bottom: var(--pop-up-bottom);
-        right: var(--pop-up-right);
-        left: var(--pop-up-left);
+        inset: 0;
+        margin: auto;
+        block-size: fit-content;
+        max-block-size: calc(100% - 2rem);
+        overflow: auto;
         display: var(--cookie-display);
         width: 100%;
         padding: 1.5em;
@@ -274,14 +282,10 @@
 
         @include res-max-tablet {
             --pop-up-max-width: calc(100% - 2rem);
-            --pop-up-left: 1rem;
         }
 
         @include res-max-mobile {
             --pop-up-max-width: 100%;
-            --pop-up-left: 0;
-            --pop-up-right: 0;
-            --pop-up-bottom: 0;
             padding: 1em;
         }
 
@@ -291,6 +295,10 @@
 
         &--open {
             --cookie-display: grid;
+
+            + .dotvvm-contrib-cookie-bar__backdrop {
+                display: block;
+            }
         }
 
         > h3 {
