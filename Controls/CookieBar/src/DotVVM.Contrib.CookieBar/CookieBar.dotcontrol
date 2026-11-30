@@ -26,6 +26,8 @@
         </div>
     </div>
 
+    <div class="dotvvm-contrib-cookie-bar__backdrop" aria-hidden="true"></div>
+
     <dialog class="dotvvm-contrib-cookie-bar__dialog"
             id="consentDialog">
         <div class="dotvvm-contrib-cookie-bar__header">
