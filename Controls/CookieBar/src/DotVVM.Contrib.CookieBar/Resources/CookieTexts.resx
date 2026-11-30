@@ -195,4 +195,7 @@
   <data name="Rule_GoogleAdsUserData" xml:space="preserve">
     <value>Allow sending your user data to Google for advertising purposes, including conversion measurement.</value>
   </data>
+  <data name="Btn_Close" xml:space="preserve">
+    <value>Close cookie notice</value>
+  </data>
 </root>

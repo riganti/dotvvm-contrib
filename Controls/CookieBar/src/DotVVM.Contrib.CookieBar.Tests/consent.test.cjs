@@ -13,8 +13,9 @@ const scriptEnd = controlSource.indexOf('";', scriptStart);
 const initialScript = controlSource.slice(scriptStart, scriptEnd)
     .replaceAll("{{", "{").replaceAll("}}", "}");
 
-function create(saved = {}, unavailable = false, ruleKeys = ["analytics_storage", "ad_storage"]) {
+function create(saved = {}, unavailable = false, ruleKeys = ["analytics_storage", "ad_storage"], sessionSaved = {}, sessionUnavailable = false) {
     const storage = new Map(Object.entries(saved));
+    const session = new Map(Object.entries(sessionSaved));
     const warnings = [];
     const localStorage = {
         getItem(key) {
@@ -23,6 +24,20 @@ function create(saved = {}, unavailable = false, ruleKeys = ["analytics_storage"
         },
         setItem: (key, value) => storage.set(key, String(value)),
         removeItem: key => storage.delete(key)
+    };
+    const sessionStorage = {
+        getItem(key) {
+            if (sessionUnavailable === true || sessionUnavailable === "read") throw new Error("Session storage unavailable");
+            return session.get(key) ?? null;
+        },
+        setItem(key, value) {
+            if (sessionUnavailable === true || sessionUnavailable === "write") throw new Error("Session storage unavailable");
+            session.set(key, String(value));
+        },
+        removeItem(key) {
+            if (sessionUnavailable === true || sessionUnavailable === "write") throw new Error("Session storage unavailable");
+            session.delete(key);
+        }
     };
     function classes() {
         const values = new Set();
@@ -39,9 +54,15 @@ function create(saved = {}, unavailable = false, ruleKeys = ["analytics_storage"
         addEventListener() {}
     }));
     const popup = { classList: classes() };
-    const dialog = { querySelectorAll: () => checkboxes, addEventListener() {}, showModal() {}, close() {} };
+    const dialog = {
+        open: false,
+        querySelectorAll: () => checkboxes,
+        addEventListener() {},
+        showModal() { this.open = true; },
+        close() { this.open = false; }
+    };
     const container = { querySelector: selector => selector === "#consentDialog" ? dialog : popup };
-    const window = { localStorage, dataLayer: [], location: { hostname: "www.example.com" } };
+    const window = { localStorage, sessionStorage, dataLayer: [], location: { hostname: "www.example.com" } };
     const document = { querySelector: () => ({ style: {} }) };
     const sandbox = { window, console: { warn: (...args) => warnings.push(args) }, document };
     vm.createContext(sandbox);
@@ -50,7 +71,7 @@ function create(saved = {}, unavailable = false, ruleKeys = ["analytics_storage"
         JSON.stringify(ruleKeys)), sandbox);
     vm.runInContext(moduleSource, sandbox);
     const bar = new sandbox.CookieBar({ elements: [{ parentElement: container }] });
-    return { bar, window, document, storage, checkboxes, popup, warnings };
+    return { bar, window, document, storage, session, checkboxes, popup, dialog, warnings };
 }
 
 test("first visit defaults to denied before module initialization and keeps optional controls off", () => {
@@ -59,6 +80,109 @@ test("first visit defaults to denied before module initialization and keeps opti
     assert.equal(state.window.dataLayer[0][2].analytics_storage, "denied");
     assert.equal(state.checkboxes[0].checked, false);
     assert.equal(state.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), true);
+});
+
+test("postponing hides the banner without recording consent or sending a consent update", () => {
+    const state = create();
+    const signalsBefore = state.window.dataLayer.length;
+    state.bar.postpone();
+    assert.equal(state.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), false);
+    assert.equal(state.session.get("cookieconsent_postponed"), "true");
+    assert.equal(state.storage.size, 0);
+    assert.equal(state.window.dataLayer.length, signalsBefore);
+    assert.deepEqual(state.checkboxes.map(checkbox => checkbox.checked), [false, false]);
+});
+
+test("postponement survives navigation in the same session but a new session asks again", () => {
+    const firstPage = create();
+    firstPage.bar.postpone();
+    const saved = Object.fromEntries(firstPage.storage);
+    const sameSession = create(saved, false, undefined, Object.fromEntries(firstPage.session));
+    assert.equal(sameSession.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), false);
+    assert.equal(sameSession.window.dataLayer[0][2].analytics_storage, "denied");
+    assert.equal(sameSession.storage.has("cookieconsent"), false);
+
+    const newSession = create(saved);
+    assert.equal(newSession.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), true);
+    assert.deepEqual(newSession.checkboxes.map(checkbox => checkbox.checked), [false, false]);
+});
+
+test("postponing a new category preserves existing grants without granting the new purpose", () => {
+    const saved = { cookieconsent: "true", cookieconsent__analytics_storage: "granted" };
+    const keys = ["analytics_storage", "ad_user_data"];
+    const state = create(saved, false, keys);
+    const signalsBefore = state.window.dataLayer.length;
+    state.bar.postpone();
+    assert.deepEqual(Object.fromEntries(state.storage), saved);
+    assert.equal(state.window.dataLayer.length, signalsBefore);
+
+    const nextPage = create(Object.fromEntries(state.storage), false, keys, Object.fromEntries(state.session));
+    assert.equal(nextPage.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), false);
+    assert.deepEqual(nextPage.checkboxes.map(checkbox => checkbox.checked), [true, false]);
+    assert.equal(nextPage.window.dataLayer[0][2].analytics_storage, "granted");
+    assert.equal(nextPage.window.dataLayer[0][2].ad_user_data, "denied");
+    assert.equal(nextPage.storage.has("cookieconsent__ad_user_data"), false);
+});
+
+test("postponed users can open settings and save an explicit choice", () => {
+    const state = create({}, false, undefined, { cookieconsent_postponed: "true" });
+    state.window.DotVVM.Contrib.CookieBar.showSettings();
+    assert.equal(state.dialog.open, true);
+    assert.equal(state.storage.size, 0);
+    state.checkboxes[0].checked = true;
+    state.bar.saveAndCloseDialog();
+    assert.equal(state.dialog.open, false);
+    assert.equal(state.storage.get("cookieconsent__analytics_storage"), "granted");
+    assert.equal(state.storage.get("cookieconsent__ad_storage"), "denied");
+    assert.equal(state.session.has("cookieconsent_postponed"), false);
+});
+
+for (const [action, expected] of [["acceptAll", "granted"], ["disableAllUnnecessaryCookiesAndSave", "denied"]]) {
+    test(`${action} replaces postponement with a persistent explicit choice`, () => {
+        const state = create({}, false, undefined, { cookieconsent_postponed: "true" });
+        state.bar[action]();
+        assert.equal(state.session.has("cookieconsent_postponed"), false);
+        const nextSession = create(Object.fromEntries(state.storage));
+        assert.equal(nextSession.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), false);
+        assert.equal(nextSession.window.dataLayer[0][2].analytics_storage, expected);
+    });
+}
+
+test("reset clears postponement whether or not the banner is requested immediately", () => {
+    for (const showCookieBar of [false, true]) {
+        const state = create({}, false, undefined, { cookieconsent_postponed: "true" });
+        state.window.DotVVM.Contrib.CookieBar.resetConsent(showCookieBar);
+        assert.equal(state.session.has("cookieconsent_postponed"), false);
+        assert.equal(state.storage.has("cookieconsent"), false);
+        assert.equal(state.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), showCookieBar);
+        const nextPage = create(Object.fromEntries(state.storage), false, undefined, Object.fromEntries(state.session));
+        assert.equal(nextPage.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), true);
+    }
+});
+
+test("unavailable session reads do not suppress the banner or alter consent", () => {
+    const state = create({}, false, undefined, { cookieconsent_postponed: "true" }, "read");
+    assert.equal(state.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), true);
+    assert.equal(state.window.dataLayer[0][2].analytics_storage, "denied");
+    assert.equal(state.storage.size, 0);
+});
+
+test("unavailable session writes still allow dismissing the current banner without consent", () => {
+    const state = create({}, false, undefined, {}, "write");
+    const signalsBefore = state.window.dataLayer.length;
+    assert.doesNotThrow(() => state.bar.postpone());
+    assert.equal(state.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), false);
+    assert.equal(state.storage.size, 0);
+    assert.equal(state.window.dataLayer.length, signalsBefore);
+});
+
+test("unavailable session writes do not prevent explicit acceptance or resetting consent", () => {
+    const state = create({}, false, undefined, { cookieconsent_postponed: "true" }, "write");
+    assert.doesNotThrow(() => state.bar.acceptAll());
+    assert.equal(state.storage.get("cookieconsent__analytics_storage"), "granted");
+    assert.doesNotThrow(() => state.window.DotVVM.Contrib.CookieBar.resetConsent(true));
+    assert.equal(state.popup.classList.contains("dotvvm-contrib-cookie-bar__pop-up--open"), true);
+    assert.equal(state.storage.has("cookieconsent"), false);
 });
 
 test("saved acceptance is in the first consent command, not just the later update", () => {

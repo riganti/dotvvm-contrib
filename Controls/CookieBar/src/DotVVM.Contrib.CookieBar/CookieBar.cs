@@ -105,6 +105,15 @@ namespace DotVVM.Contrib.CookieBar
             = DotvvmProperty.Register<string, CookieBar>(c => c.SaveAndCloseButtonText, null);
 
         [MarkupOptions(AllowBinding = false)]
+        public string CloseButtonText
+        {
+            get { return (string)GetValue(CloseButtonTextProperty); }
+            set { SetValue(CloseButtonTextProperty, value); }
+        }
+        public static readonly DotvvmProperty CloseButtonTextProperty
+            = DotvvmProperty.Register<string, CookieBar>(c => c.CloseButtonText, null);
+
+        [MarkupOptions(AllowBinding = false)]
         public string AlwaysAllowedText
         {
             get { return (string)GetValue(AlwaysAllowedTextProperty); }
@@ -144,6 +153,7 @@ namespace DotVVM.Contrib.CookieBar
             MoreOptionsButtonText = CookieTexts.Btn_MoreOptions;
             AcceptAllButtonText = CookieTexts.Btn_AcceptAll;
             SaveAndCloseButtonText = CookieTexts.Btn_SaveAndClose;
+            CloseButtonText = CookieTexts.Btn_Close;
             AlwaysAllowedText = CookieTexts.AlwaysAllowed;
             AllowedText = CookieTexts.Toggle_True;
             DisallowedText = CookieTexts.Toggle_False;

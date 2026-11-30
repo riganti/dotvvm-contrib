@@ -285,6 +285,7 @@
 }
 .dotvvm-contrib-cookie-bar__pop-up > h3 {
   margin: 0;
+  padding-inline-end: 1.5em;
 }
 @media only screen and (max-width: 320px) {
   .dotvvm-contrib-cookie-bar__pop-up > h3 {
@@ -299,6 +300,31 @@
   .dotvvm-contrib-cookie-bar__pop-up > p {
     font-size: 0.875em;
   }
+}
+.dotvvm-contrib-cookie-bar__close {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dialog_border-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.5em;
+  line-height: 1;
+  cursor: pointer;
+}
+.dotvvm-contrib-cookie-bar__close:hover {
+  background: var(--color-hover);
+}
+.dotvvm-contrib-cookie-bar__close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 .dotvvm-contrib-cookie-bar__buttons {
   display: flex;

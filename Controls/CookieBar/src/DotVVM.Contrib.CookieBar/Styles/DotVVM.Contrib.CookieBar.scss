@@ -303,6 +303,7 @@
 
         > h3 {
             margin: 0;
+            padding-inline-end: 1.5em;
 
             @include res-max-mobile-small {
                 font-size: 1em;
@@ -316,6 +317,34 @@
             @include res-max-mobile-small {
                 font-size: .875em;
             }
+        }
+    }
+
+    &__close {
+        position: absolute;
+        inset-block-start: .25rem;
+        inset-inline-end: .25rem;
+        display: grid;
+        place-items: center;
+        inline-size: 2rem;
+        block-size: 2rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--dialog_border-radius);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 1.5em;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--color-hover);
+        }
+
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -2px;
         }
     }
 

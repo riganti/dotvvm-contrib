@@ -79,6 +79,15 @@ namespace DotVVM.Contrib.CookieBar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Close cookie notice.
+        /// </summary>
+        public static string Btn_Close {
+            get {
+                return ResourceManager.GetString("Btn_Close", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Edit options.
         /// </summary>
         public static string Btn_MoreOptions {
