@@ -35,7 +35,7 @@ class CookieBar {
             this.setCheckbox(checkbox, consents[checkbox.parentElement.dataset.key] === "granted");
         }
 
-        if (!hasSavedConsent || hasMissingChoice) {
+        if ((!hasSavedConsent || hasMissingChoice) && !this.isPostponed()) {
             this.popupElement.classList.add("dotvvm-contrib-cookie-bar__pop-up--open");
         }
         if (hasSavedConsent) {
@@ -52,6 +52,7 @@ class CookieBar {
         window.DotVVM.Contrib.CookieBar = window.DotVVM.Contrib.CookieBar ||
         {
             resetConsent: showCookieBar => {
+                this.setPostponed(false);
                 const consents = {};
                 for (const checkbox of this.checkboxes) {
                     window.localStorage.setItem("cookieconsent__" + checkbox.parentElement.dataset.key, "denied");
@@ -88,6 +89,32 @@ class CookieBar {
 
     hidePopup() {
         this.popupElement.classList.remove("dotvvm-contrib-cookie-bar__pop-up--open");
+    }
+
+    postpone() {
+        this.setPostponed(true);
+        this.hidePopup();
+    }
+
+    isPostponed() {
+        try {
+            return window.sessionStorage.getItem("cookieconsent_postponed") === "true";
+        } catch (error) {
+            console.warn("CookieBar: temporary dismissal could not be read.", error);
+            return false;
+        }
+    }
+
+    setPostponed(postponed) {
+        try {
+            if (postponed) {
+                window.sessionStorage.setItem("cookieconsent_postponed", "true");
+            } else {
+                window.sessionStorage.removeItem("cookieconsent_postponed");
+            }
+        } catch (error) {
+            console.warn("CookieBar: temporary dismissal could not be updated.", error);
+        }
     }
 
     openDialog() {
@@ -166,6 +193,7 @@ class CookieBar {
         gtag("consent", "update", consents);
 
         window.localStorage.setItem("cookieconsent", true);
+        this.setPostponed(false);
     }
 
     setDocumentOverflow(string) {

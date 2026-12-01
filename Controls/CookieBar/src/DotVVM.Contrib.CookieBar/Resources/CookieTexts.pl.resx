@@ -177,4 +177,7 @@
   <data name="OnlyNecessaryLink" xml:space="preserve">
     <value>Tylko niezbędne</value>
   </data>
+  <data name="Btn_Close" xml:space="preserve">
+    <value>Zamknij informację o plikach cookie</value>
+  </data>
 </root>

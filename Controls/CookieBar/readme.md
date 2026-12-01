@@ -138,6 +138,7 @@ To override the default texts, you can set any of the control properties:
 * `MoreOptionsButtonText`
 * `AcceptAllButtonText`
 * `SaveAndCloseButtonText`
+* `CloseButtonText` (accessible label and tooltip of the close button)
 * `AlwaysAllowedText`
 * `AllowedText`
 * `DisallowedText`
@@ -162,6 +163,20 @@ To customize the optional cookies, you can use one of the built-in rules, or def
 ```
 
 <br />
+
+## Temporarily close the cookie notice
+
+The close button hides the initial popup and its backdrop without saving a consent decision
+or changing existing choices. A new visitor's optional purposes remain denied.
+The dismissal is stored separately as `cookieconsent_postponed` in `sessionStorage`, so
+the notice stays hidden on reloads and navigation within the same origin and tab session.
+If session storage is unavailable, the button still closes the notice on the current page.
+
+A fresh tab session shows the notice again if consent is missing or incomplete. Browser
+session restore can also restore session storage, and a tab opened with an opener may
+inherit a copy of it; closing and reopening the browser does not always start a fresh session.
+Explicitly saving choices or resetting consent clears the temporary dismissal.
+`showSettings()` remains available while the notice is postponed.
 
 ## Sample 3: Reset the consent
 

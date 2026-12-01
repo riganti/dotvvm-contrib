@@ -6,6 +6,13 @@
 
 <div class="dotvvm-contrib-cookie-bar">
     <div class="dotvvm-contrib-cookie-bar__pop-up">
+        <dot:Button ButtonTagName="button"
+                    Text="×"
+                    Click="{staticCommand: _js.Invoke("postpone")}"
+                    Validation.Enabled="false"
+                    class="dotvvm-contrib-cookie-bar__close"
+                    title="{resource: _control.CloseButtonText}"
+                    aria-label="{resource: _control.CloseButtonText}" />
         <h3 InnerText="{resource: _control.Title}" />
         <p InnerText="{resource: _control.Description}" />
         <div class="dotvvm-contrib-cookie-bar__buttons">
