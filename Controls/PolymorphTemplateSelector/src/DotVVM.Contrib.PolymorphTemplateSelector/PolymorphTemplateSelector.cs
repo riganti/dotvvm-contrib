@@ -110,6 +110,8 @@ namespace DotVVM.Contrib.PolymorphTemplateSelector
                 var placeholder = new PlaceHolder();
                 placeholder.SetValue(Internal.PathFragmentProperty, template.GetValueBinding(DataContextProperty).GetKnockoutBindingExpression(this));
                 placeholder.SetDataContextType(template.GetDataContextType());
+                // client template: there is no server-side data item (same as Repeater does)
+                placeholder.DataContext = null;
                 template.ContentTemplate.BuildContent(context, placeholder);
                 Children.Add(placeholder);
             }
